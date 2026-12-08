@@ -541,6 +541,7 @@ void SetNextSettingsModalCentered(ImGuiCond condition = ImGuiCond_Always) {
                 trc("label.windows_mouse_speed"),
                 trc("label.let_cursor_escape_window"),
                 trc("label.confine_cursor"),
+                trc("label.lock_grabbed_cursor_to_center"),
                 trc("inputs.enable_custom_cursors"),
                 trc("inputs.cursor"),
                 trc("inputs.cursor_size"),

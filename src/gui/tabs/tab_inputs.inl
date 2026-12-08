@@ -13,6 +13,7 @@ if (BeginSelectableSettingsTopTabItem(trc("tabs.inputs"))) {
                     trc("label.windows_mouse_speed"),
                     trc("label.let_cursor_escape_window"),
                     trc("label.confine_cursor"),
+                    trc("label.lock_grabbed_cursor_to_center"),
                     "mouse settings",
                     "mouse sensitivity",
                     "confine cursor"
@@ -82,6 +83,10 @@ if (BeginSelectableSettingsTopTabItem(trc("tabs.inputs"))) {
                     }
                     ImGui::SameLine();
                     HelpMarker(trc("tooltip.confine_cursor"));
+
+                    if (ImGui::Checkbox(trc("label.lock_grabbed_cursor_to_center"), &g_config.lockGrabbedCursorToCenter)) { g_configIsDirty = true; }
+                    ImGui::SameLine();
+                    HelpMarker(trc("tooltip.lock_grabbed_cursor_to_center"));
                 }
  
                 if (showCursorConfigurationSection) {

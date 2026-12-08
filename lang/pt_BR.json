@@ -443,6 +443,8 @@
     "label.let_cursor_escape_window": "Permitir Cursor Escapar da Janela",
     "label.confine_cursor": "Confinar Cursor à Janela do Jogo",
     "tooltip.confine_cursor": "Mantém o cursor do mouse dentro da janela do jogo durante o chat, inventário, etc. Não ativo neste menu.",
+    "label.lock_grabbed_cursor_to_center": "Travar Cursor Oculto em Um Pixel",
+    "tooltip.lock_grabbed_cursor_to_center": "Enquanto o jogo captura o cursor para controlar a câmera, mantém o cursor oculto do sistema em um único pixel em vez de deixá-lo se mover pela janela. Só fica ativo enquanto a opção Entrada Direta (Raw Input) do jogo estiver ligada. A entrada do mouse não é alterada. Pode reduzir travamentos com mouses de alta taxa de polling quando aplicativos em segundo plano reagem ao movimento do cursor.",
     "label.manual": "Manual",
     "label.modes": "Modos",
     "label.mouse_sensitivity": "Sensibilidade do Mouse:",

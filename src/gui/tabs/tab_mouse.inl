@@ -40,6 +40,10 @@
                 ImGui::SameLine();
                 HelpMarker(trc("tooltip.confine_cursor"));
 
+                if (ImGui::Checkbox(trc("label.lock_grabbed_cursor_to_center"), &g_config.lockGrabbedCursorToCenter)) { g_configIsDirty = true; }
+                ImGui::SameLine();
+                HelpMarker(trc("tooltip.lock_grabbed_cursor_to_center"));
+
                 ImGui::Spacing();
                 ImGui::SeparatorText(trc("inputs.cursor_configuration"));
 

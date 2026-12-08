@@ -445,6 +445,8 @@
     "label.let_cursor_escape_window": "讓游標離開視窗",
     "label.confine_cursor": "將游標限制在遊戲視窗內",
     "tooltip.confine_cursor": "在聊天、背包等介面中將滑鼠游標保持在遊戲視窗內。開啟 Toolscreen 介面時暫時釋放。",
+    "label.lock_grabbed_cursor_to_center": "將隱藏的游標鎖定在一個像素",
+    "tooltip.lock_grabbed_cursor_to_center": "當遊戲擷取游標用於控制視角時，將隱藏的系統游標固定在一個像素上，而不是讓它在視窗內移動。僅在遊戲的「原始輸入」選項開啟時生效，不會改變滑鼠輸入。當背景程式會回應游標移動時，可能減少高輪詢率滑鼠造成的卡頓。",
     "label.manual": "手動",
     "label.modes": "模式",
     "label.mouse_sensitivity": "滑鼠靈敏度：",

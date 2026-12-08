@@ -1039,6 +1039,7 @@ struct Config {
     bool disableHookChaining = false;
     bool allowCursorEscape = false;
     bool confineCursor = false;
+    bool lockGrabbedCursorToCenter = false;
     float mouseSensitivity = 1.0f;
     int windowsMouseSpeed = 0;                              // Windows mouse speed override (0 = disabled, 1-20 = override)
     bool hideAnimationsInGame = false;

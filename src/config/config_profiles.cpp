@@ -462,6 +462,7 @@ void ApplyProfileFields(const Config& src, Config& dst, const ProfileSectionSele
         dst.cursorTrail = src.cursorTrail;
         dst.allowCursorEscape = src.allowCursorEscape;
         dst.confineCursor = src.confineCursor;
+        dst.lockGrabbedCursorToCenter = src.lockGrabbedCursorToCenter;
         dst.mouseSensitivity = src.mouseSensitivity;
         dst.windowsMouseSpeed = src.windowsMouseSpeed;
         dst.useSystemKeyRepeat = src.useSystemKeyRepeat;

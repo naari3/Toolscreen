@@ -221,6 +221,7 @@ std::atomic<bool> g_forceVisibleCursorWhileGuiOpen{ false };
 constexpr int kDeferredGuiGlfwCursorModeNone = 0;
 std::atomic<int> g_deferredGuiGlfwCursorMode{ kDeferredGuiGlfwCursorModeNone };
 std::atomic<void*> g_lastGlfwCursorWindow{ nullptr };
+static std::atomic<bool> g_glfwRawMouseMotionEnabled{ false };
 constexpr int kDeferredGuiSdlRelativeMouseModeNone = -1;
 std::atomic<int> g_deferredGuiSdlRelativeMouseMode{ kDeferredGuiSdlRelativeMouseModeNone };
 std::atomic<void*> g_lastSdlCursorWindow{ nullptr };
@@ -1439,7 +1440,52 @@ GETRAWINPUTDATAPROC oGetRawInputData = NULL;
 GETRAWINPUTDATAPROC g_oGetRawInputDataThirdParty = NULL;
 std::atomic<void*> g_getRawInputDataThirdPartyHookTarget{ nullptr };
 
+// While the cursor is grabbed it is hidden and the camera runs on raw input, but GLFW still lets the cursor move
+// around the client area and warps it back to the center every frame. Each move raises
+// EVENT_OBJECT_LOCATIONCHANGE for the cursor, which wakes every process that has an out-of-context WinEvent hook.
+// A one-pixel clip keeps the cursor still, so none of that happens. SDL does the same in relative mouse mode
+// (lock_to_ctr in WIN_UpdateClipCursor, SDL_HINT_MOUSE_RELATIVE_MODE_CENTER); GLFW clips to the whole client area.
+// Requires raw mouse motion: without it GLFW reads camera movement from cursor deltas.
+static bool ResolveGrabbedCursorCenterClipRect(HWND hwnd, RECT& resolvedRect) {
+    if (!g_config.lockGrabbedCursorToCenter) { return false; }
+    if (g_gameVersion < GameVersion(1, 13, 0)) { return false; }
+    if (!g_glfwRawMouseMotionEnabled.load(std::memory_order_acquire)) { return false; }
+    if (!g_nativeCursorGrabbed.load(std::memory_order_acquire)) { return false; }
+    if (g_showGui.load(std::memory_order_acquire)) { return false; }
+    if (!IsWindowInForegroundTree(hwnd)) { return false; }
+
+    RECT clientRect{};
+    if (!GetWindowClientRectInScreen(hwnd, clientRect)) { return false; }
+    const int clientWidth = clientRect.right - clientRect.left;
+    const int clientHeight = clientRect.bottom - clientRect.top;
+    if (clientWidth <= 0 || clientHeight <= 0) { return false; }
+
+    // Client center, like GLFW's own per-frame warp. An exact match is not needed: a warp to any other point is
+    // simply held at this pixel by the clip.
+    resolvedRect.left = clientRect.left + clientWidth / 2;
+    resolvedRect.top = clientRect.top + clientHeight / 2;
+    resolvedRect.right = resolvedRect.left + 1;
+    resolvedRect.bottom = resolvedRect.top + 1;
+    return true;
+}
+
+// Redo the clip of a grabbed cursor after raw mouse motion was switched, so the one-pixel lock never outlives it.
+static void ReapplyGrabbedCursorClip() {
+    if (!g_config.lockGrabbedCursorToCenter) { return; }
+    if (!g_nativeCursorGrabbed.load(std::memory_order_acquire) || g_showGui.load(std::memory_order_acquire)) { return; }
+
+    HWND hwnd = g_minecraftHwnd.load(std::memory_order_relaxed);
+    if (!IsWindowInForegroundTree(hwnd)) { return; }
+
+    RECT clipRect{};
+    if (ResolveGrabbedCursorCenterClipRect(hwnd, clipRect) || GetWindowClientRectInScreen(hwnd, clipRect)) {
+        ClipCursorDirect(&clipRect);
+    }
+}
+
 static const RECT* ResolveClipCursorRect(const RECT* lpRect, RECT& resolvedRect) {
+    if (lpRect != NULL && ResolveGrabbedCursorCenterClipRect(g_minecraftHwnd.load(), resolvedRect)) { return &resolvedRect; }
+
     if (g_config.confineCursor) {
         HWND hwnd = g_minecraftHwnd.load();
         if (IsWindowInForegroundTree(hwnd) && GetWindowClientRectInScreen(hwnd, resolvedRect)) { return &resolvedRect; }
@@ -1464,6 +1510,7 @@ bool ApplyConfineCursorToGameWindow() {
     RECT clipRect{};
     HWND hwnd = g_minecraftHwnd.load(std::memory_order_relaxed);
     if (!IsWindowInForegroundTree(hwnd)) { return false; }
+    if (ResolveGrabbedCursorCenterClipRect(hwnd, clipRect)) { return ClipCursorDirect(&clipRect) != FALSE; }
     if (!GetWindowClientRectInScreen(hwnd, clipRect)) { return false; }
 
     return ClipCursorDirect(&clipRect) != FALSE;
@@ -2458,6 +2505,7 @@ static void SyncLegacyLwjglRequestedResizeOnSwapThread(HWND hwnd) {
 }
 
 #define GLFW_CURSOR 0x00033001
+#define GLFW_RAW_MOUSE_MOTION 0x00033005
 #define GLFW_CURSOR_NORMAL 0x00034001
 #define GLFW_CURSOR_HIDDEN 0x00034002
 #define GLFW_CURSOR_DISABLED 0x00034003
@@ -2520,6 +2568,12 @@ void FinalizeGuiCursorStateAfterClose() {
 
 static void GlfwSetInputModeHook_Impl(GLFWSETINPUTMODE next, void* window, int mode, int value) {
     if (!next) return;
+    if (mode == GLFW_RAW_MOUSE_MOTION) {
+        next(window, mode, value);
+        g_glfwRawMouseMotionEnabled.store(value != 0, std::memory_order_release);
+        ReapplyGrabbedCursorClip();
+        return;
+    }
     if (mode != GLFW_CURSOR) { return next(window, mode, value); }
 
     const bool guiOpen = g_showGui.load(std::memory_order_acquire);
@@ -2618,6 +2672,7 @@ static void ClearTrackedGlfwWindow(void* window, HWND hwnd = NULL) {
     g_glfwWindowState.replayHwnd = NULL;
     g_latestGlfwWindow.store(nullptr, std::memory_order_release);
     g_lastGlfwCursorWindow.store(nullptr, std::memory_order_release);
+    g_glfwRawMouseMotionEnabled.store(false, std::memory_order_release);
     g_deferredGuiGlfwCursorMode.store(kDeferredGuiGlfwCursorModeNone, std::memory_order_release);
     g_nativeCursorGrabbed.store(false, std::memory_order_release);
     g_glfwNoApiRequested.store(false, std::memory_order_release);
@@ -3171,6 +3226,11 @@ static void AdoptExistingGlfwWindow(HMODULE glfw, HWND hwnd) {
     g_lastGlfwCursorWindow.store(window, std::memory_order_release);
     if (getInputMode) {
         g_nativeCursorGrabbed.store(getInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED, std::memory_order_release);
+        // Only ask where the game has a raw input option: an older GLFW reports GLFW_INVALID_ENUM for this mode,
+        // and that would run the game's error callback on this thread.
+        if (g_gameVersion >= GameVersion(1, 15, 0)) {
+            g_glfwRawMouseMotionEnabled.store(getInputMode(window, GLFW_RAW_MOUSE_MOTION) != 0, std::memory_order_release);
+        }
     }
     g_minecraftHwnd.store(hwnd, std::memory_order_release);
     LogCategory("init", "[WINDOW] Adopted the existing GLFW window (noApi=" + std::string(noApi ? "true" : "false") + ").");

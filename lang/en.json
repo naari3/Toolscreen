@@ -443,6 +443,8 @@
     "label.let_cursor_escape_window": "Let Cursor Escape Window",
     "label.confine_cursor": "Confine Cursor to Game Window",
     "tooltip.confine_cursor": "Keeps the mouse cursor inside the game window while in chat, inventory, etc. Not active in this menu.",
+    "label.lock_grabbed_cursor_to_center": "Lock Hidden Cursor to One Pixel",
+    "tooltip.lock_grabbed_cursor_to_center": "While the game has the cursor grabbed for camera control, keeps the hidden system cursor on a single pixel instead of letting it move around the window. Only active while the Raw Input option of the game is on. Mouse input is not changed. Can reduce stutter with high polling rate mice when background apps react to cursor movement.",
     "label.manual": "Manual",
     "label.modes": "Modes",
     "label.mouse_sensitivity": "Mouse Sensitivity:",

@@ -445,6 +445,8 @@
     "label.let_cursor_escape_window": "让光标离开窗口",
     "label.confine_cursor": "将光标限制在游戏窗口内",
     "tooltip.confine_cursor": "在聊天、背包等界面中将鼠标光标保持在游戏窗口内。打开 Toolscreen 界面时暂时释放。",
+    "label.lock_grabbed_cursor_to_center": "将隐藏的光标锁定在一个像素",
+    "tooltip.lock_grabbed_cursor_to_center": "当游戏捕获光标用于控制视角时，将隐藏的系统光标固定在一个像素上，而不是让它在窗口内移动。仅在游戏的“原始输入”选项开启时生效，不会改变鼠标输入。当后台程序会响应光标移动时，可能减少高回报率鼠标造成的卡顿。",
     "label.manual": "手动",
     "label.modes": "模式",
     "label.mouse_sensitivity": "鼠标灵敏度：",
